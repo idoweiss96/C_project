@@ -7,8 +7,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define MAX_CODE 4000
-#define MAX_DATA 500
+#define MAX_CODE MEMORY_SIZE
+#define MAX_DATA MEMORY_SIZE
 
 /* basic machine word struct */
 typedef struct {
@@ -337,7 +337,7 @@ static int build_inst(const char *op_name, char *args)
     return 0;
 }
 
-static void encode_data_arr(char *p)
+static int encode_data_arr(char *p)
 {
     int vals[MAX_DATA];
     int cnt;
@@ -346,28 +346,32 @@ static void encode_data_arr(char *p)
     if (parse_data_values(p, vals, MAX_DATA, &cnt) != 0)
     {
         err_flag = 1;
-        return;
+        return -1;
     }
 
     for (i = 0; i < cnt && d_len < MAX_DATA; i++)
     {
-        if (vals[i] < -2048 || vals[i] > 2047) { err_flag = 1; return; }
+        if (vals[i] < -2048 || vals[i] > 2047) { err_flag = 1; return -1; }
         data_arr[d_len].val = vals[i] & 0xFFF;
         data_arr[d_len].are = 'A';
         d_len++; dc++;
     }
     if (i < cnt)
-        err_flag = 1; /* data segment overflow */
+    {
+        err_flag = 1;
+        return -1; /* data segment overflow */
+    }
+    return 0;
 }
 
-static void encode_str_arr(const char *ln)
+static int encode_str_arr(const char *ln)
 {
     const char *p;
 
     if (!ln)
     {
         err_flag = 1;
-        return;
+        return -1;
     }
 
     p = ln;
@@ -375,7 +379,7 @@ static void encode_str_arr(const char *ln)
     if (*p != '"')
     {
         err_flag = 1;
-        return;
+        return -1;
     }
 
     p++;
@@ -390,16 +394,16 @@ static void encode_str_arr(const char *ln)
     if (*p != '"')
     {
         err_flag = 1;
-        return;
+        return -1;
     }
     p++;
     while (*p == ' ' || *p == '\t') p++;
     if (*p != '\0' && *p != '\n' && *p != ';')
     {
         err_flag = 1;
-        return;
+        return -1;
     }
-    
+
     /* put the \0 at the end */
     if (d_len < MAX_DATA)
     {
@@ -409,8 +413,10 @@ static void encode_str_arr(const char *ln)
     }
     else
     {
-        err_flag = 1; /* data segment overflow: no room for string null terminator */
+        err_flag = 1;
+        return -1; /* data segment overflow: no room for string null terminator */
     }
+    return 0;
 }
 
 /* parse a single line for second pass */
@@ -421,9 +427,16 @@ static int parse_ln(char *ln)
     char *p;
 
     if (is_empty_line(ln) || is_comment_line(ln)) return 0;
-    
+
+    p = skip_whitespace(ln);
+    if (*p == ':') { err_flag = 1; return -1; }
+
     p = ln;
-    if (!get_token(&p, word, (int)sizeof(word))) return 0;
+    if (!get_token(&p, word, (int)sizeof(word)))
+    {
+        if (*p != '\0' && *p != '\n' && *p != ';') { err_flag = 1; return -1; }
+        return 0;
+    }
 
     /* skip label, we got it in pass 1 */
     if (*p == ':')
@@ -431,39 +444,27 @@ static int parse_ln(char *ln)
         p++;
         strncpy(lbl, word, (size_t)(MAX_LABEL_LEN + 1));
         lbl[MAX_LABEL_LEN + 1] = '\0';
-        
-        if (!get_token(&p, word, (int)sizeof(word))) return 0; /* standalone label */
+
+        if (!get_token(&p, word, (int)sizeof(word)))
+        {
+            if (*p != '\0' && *p != '\n' && *p != ';') { err_flag = 1; return -1; }
+            return 0; /* standalone label */
+        }
         
         if (strcmp(word, ".entry") == 0 || strcmp(word, ".extern") == 0) return 0;
 
         if (strcmp(word, ".data") == 0)
-        {
-            int prev = err_flag;
-            encode_data_arr(p);
-            return (err_flag && !prev) ? -1 : 0;
-        }
+            return encode_data_arr(p);
         if (strcmp(word, ".string") == 0)
-        {
-            int prev = err_flag;
-            encode_str_arr(p);
-            return (err_flag && !prev) ? -1 : 0;
-        }
+            return encode_str_arr(p);
 
         return build_inst(word, p);
     }
 
     if (strcmp(word, ".data") == 0)
-    {
-        int prev = err_flag;
-        encode_data_arr(p);
-        return (err_flag && !prev) ? -1 : 0;
-    }
+        return encode_data_arr(p);
     if (strcmp(word, ".string") == 0)
-    {
-        int prev = err_flag;
-        encode_str_arr(p);
-        return (err_flag && !prev) ? -1 : 0;
-    }
+        return encode_str_arr(p);
     if (strcmp(word, ".entry") == 0 || strcmp(word, ".extern") == 0) return 0;
 
     return build_inst(word, p);
@@ -565,8 +566,10 @@ int second_step(const char *fname)
         {
             fprintf(stderr,"%s:%d: error: line too long\n", am_file, line_num);
             err_flag = 1;
-            break;
+            while (!feof(f) && fgetc(f) != '\n') ; /* drain rest of long line */
+            continue;
         }
+        strip_cr(ln);
         if (parse_ln(ln) != 0)
         {
             fprintf(stderr,"%s:%d: error\n", am_file, line_num);

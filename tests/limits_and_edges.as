@@ -1,23 +1,25 @@
 ; ==============================================
 ; limits_and_edges.as - Testing 12-bit limits
 ; and 31-character label limits.
+; NOTE: Underscore not allowed in labels (spec: letters+digits only)
 ; ==============================================
 
-; 1. 12-bit data limits (Range: -2048 to 2047)
-VALID_MAX:   .data 2047
-VALID_MIN:   .data -2048
-VALID_ZERO:  .data 0
+; 1. 12-bit data limits (valid: -2048 to 2047)
+VALIDMAX:  .data 2047
+VALIDMIN:  .data -2048
+VALIDZERO: .data 0
 
-ERROR_MAX:   .data 2048
-ERROR_MIN:   .data -2049
+; Out of range - error detected in second pass
+ERRORMAX:  .data 2048
+ERRORMIN:  .data -2049
 
 ; 2. Label length limits (Max 31 characters)
-EXACTLY_31_CHARACTERS_LONG_LBL1: mov r1, r2
-THIS_LABEL_IS_EXACTLY_32_CHARS_X: .data 5
+EXACTLY31CHARACTERSLONGLABELNAM: mov r1, r2
+THISLABELHASEXACTLYTHIRTYTWOCHAR: .data 5
 
 ; 3. Extreme strings
-EMPTY_STR:   .string ""
-ONE_CHAR:    .string "a"
+EMPTYSTR:  .string ""
+ONECHAR:   .string "a"
 
 ; 4. Extreme registers
           mov r7, r0

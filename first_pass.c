@@ -294,13 +294,31 @@ int first_step(const char *fname)
         {
             fprintf(stderr,"%s:%d: error: line too long\n", am_file, line_num);
             err_flag = 1;
-            break;
+            while (!feof(f) && fgetc(f) != '\n') ; /* drain rest of long line */
+            continue;
         }
+        strip_cr(ln);
 
         if (is_empty_line(ln) || is_comment_line(ln)) continue;
 
+        p = skip_whitespace((char *)ln);
+        if (*p == ':')
+        {
+            fprintf(stderr,"%s:%d: error: unexpected ':' at start of line\n", am_file, line_num);
+            err_flag = 1;
+            continue;
+        }
+
         p = (char *)ln;
-        if (!get_token(&p, word, (int)sizeof(word))) continue;
+        if (!get_token(&p, word, (int)sizeof(word)))
+        {
+            if (*p != '\0' && *p != '\n' && *p != ';')
+            {
+                fprintf(stderr,"%s:%d: error: unexpected character '%c'\n", am_file, line_num, *p);
+                err_flag = 1;
+            }
+            continue;
+        }
 
         /* is this a label? */
         if (*p == ':')
@@ -322,6 +340,12 @@ int first_step(const char *fname)
 
                 if (!get_token(&p, word, (int)sizeof(word)))
                 {
+                    if (*p != '\0' && *p != '\n' && *p != ';')
+                    {
+                        fprintf(stderr,"%s:%d: error: unexpected character '%c' after label\n", am_file, line_num, *p);
+                        err_flag = 1;
+                        continue;
+                    }
                     /* label alone on line */
                     if (symbol_add(lbl, ic, TYPE_CODE) != 0)
                     {
@@ -484,6 +508,12 @@ int first_step(const char *fname)
     }
 
     symbol_update_data_values(ic);
+
+    if (ic + dc > MEMORY_SIZE)
+    {
+        fprintf(stderr, "%s: error: program exceeds memory limit (%d words)\n", am_file, MEMORY_SIZE);
+        err_flag = 1;
+    }
 
     if (symbol_all_entries_defined() != 0)
     {

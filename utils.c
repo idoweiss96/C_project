@@ -6,7 +6,19 @@
 void trim_whitespace(char *str)
 {
     /* might implement later if needed, not used right now */
-    (void)str; 
+    (void)str;
+}
+
+/* removes all \r characters (handles Windows CRLF files) */
+void strip_cr(char *s)
+{
+    char *r = s, *w = s;
+    if (!s) return;
+    while (*r) {
+        if (*r != '\r') *w++ = *r;
+        r++;
+    }
+    *w = '\0';
 }
 
 /* just skips spaces and tabs */
@@ -51,14 +63,7 @@ int get_token(char **ptr, char *out, int max)
     if (!ptr || !*ptr || !out || max <= 0) return 0;
     
     p = skip_whitespace(*ptr);
-    
-    /* skip comma if there is one */
-    while (*p == ',')
-    {
-        p++;
-        p = skip_whitespace(p);
-    }
-    
+
     if (*p == '\0' || *p == '\n' || *p == ';') return 0;
     
     /* read until we hit space, comma, colon or end */

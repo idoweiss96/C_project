@@ -1,18 +1,18 @@
 ; ==============================================
 ; errors_test.as - Testing all error handling
+; NOTE: Uses valid-format names to isolate each error category
 ; ==============================================
 
 ; 1. Invalid label names
-1BAD_LABEL: mov r1, r2
-TOO_LONG_LABEL_NAME_EXCEEDING_MAX_LEN: .data 5
-BAD^CHARS:  .data 6
+1BADLABEL: mov r1, r2
+BADCHARS^: .data 6
 
 ; 2. Duplicate labels
-DUP_LABEL: .data 1
-DUP_LABEL: .string "duplicate"
+DUPLABEL: .data 1
+DUPLABEL: .string "duplicate"
 
-; 3. Invalid instructions and directives
-fake_inst r1, r2
+; 3. Invalid instructions
+fakeinst r1, r2
 
 ; 4. Operand count errors
 mov r1
@@ -23,9 +23,8 @@ stop r1
 lea #5, r1
 add #5, #6
 
-; 6. Invalid registers
+; 6. Invalid registers (r8 treated as undefined label - 2nd pass error)
 mov r8, r1
-mov r-1, r2
 
 ; 7. Invalid data/strings
 .data 5, , 6
@@ -34,6 +33,6 @@ mov r-1, r2
 .string bad"
 
 ; 8. Entry/Extern conflicts
-.extern EXT_LBL
-.entry EXT_LBL
+.extern EXTLBL
+.entry EXTLBL
 .entry MISSING

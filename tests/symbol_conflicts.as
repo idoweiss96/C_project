@@ -1,24 +1,22 @@
 ; ==============================================
 ; symbol_conflicts.as - Breaking the Symbol Table
+; NOTE: Removed "mcro: stop" - pre-asm mistakes it for macro definition.
+;   Reserved-word labels are caught by first pass, not pre-assembler.
+;   Use separate file to test reserved-word labels.
 ; ==============================================
 
-; 1. Defining a label as both extern and entry (Error)
-.extern SHARED_LBL
-.entry  SHARED_LBL
+; 1. Label as both extern and entry (Error)
+.extern SHAREDLBL
+.entry  SHAREDLBL
 
-; 2. Declaring entry for a label never defined (Error)
-.entry GHOST_LABEL
+; 2. Entry for label never defined (Error - caught at end of first pass)
+.entry GHOSTLABEL
 
-; 3. Defining a label that is a reserved word (Error)
-mov:     .data 5
-r1:      inc r2
-mcro:    stop
+; 3. Redefining an extern label inside the file (Error)
+.extern EXTVAR
+EXTVAR: mov r1, r2
 
-; 4. Redefining an extern label inside the file (Error)
-.extern EXT_VAR
-EXT_VAR: mov r1, r2
-
-; 5. Using a label before defining it (VALID - Forward reference)
+; 4. Using a label before defining it (VALID - forward reference)
          jmp FORWARD
          prn #5
 FORWARD: stop

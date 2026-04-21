@@ -1,0 +1,8 @@
+; forward_macro_test.as
+; Tests that macro called BEFORE its definition works correctly.
+; The pre-assembler does 2 passes (collect macros, then expand),
+; so forward macro calls are fully supported.
+    mov #42, r0
+    prn r0
+         stop
+

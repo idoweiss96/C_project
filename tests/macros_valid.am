@@ -1,0 +1,17 @@
+; ==============================================
+; macros_valid.as - Valid macro features
+; Tests: expansion, spacing around call, defined-but-not-called macro
+; ==============================================
+
+; Macro defined but never called - VALID, just not expanded
+
+; Normal macro used with spaces before/after call
+
+MAIN:     lea STR, r1
+
+    prn #1
+    prn #2
+
+          stop
+
+STR:      .string "MacroTest"

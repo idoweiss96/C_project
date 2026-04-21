@@ -1,26 +1,25 @@
 ; ==============================================
 ; macro_tricks.as - Pre-assembler stress test
+; NOTE: mcro with reserved word kills whole file immediately.
+;   Each scenario should ideally be a separate file.
 ; ==============================================
 
-; 1. Macro with reserved word name (Error)
+; 1. Macro with reserved word name (Error - file rejected here)
 mcro mov
     prn #1
 mcroend
 
-; 2. Macro defined but never called (VALID)
-mcro LONELY
-    add r1, r2
-mcroend
+; Everything below is UNREACHABLE (pre-asm fails above)
 
-; 3. Extraneous text on macro definition/end (Errors)
-mcro BAD_MACRO extra
+; 2. Extra text on mcro line
+mcro BADDEF extra
     sub r1, r2
 mcroend extra
 
-; 4. Forward macro call - pre-assembler is 2-pass so this WORKS
-MAIN:    CALL_LATER
+; 3. Forward macro call - pre-asm is 2-pass so this WORKS (see forward_macro_test.as)
+MAIN:    CALLLATER
          stop
 
-mcro CALL_LATER
+mcro CALLLATER
     inc r1
 mcroend

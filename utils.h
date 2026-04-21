@@ -2,6 +2,7 @@
 #define UTILS_H
 
 void trim_whitespace(char *str);
+void strip_cr(char *str);
 char *skip_whitespace(char *str);
 int is_empty_line(const char *str);
 int is_comment_line(const char *str);

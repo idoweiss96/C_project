@@ -1,6 +1,8 @@
 #!/bin/bash
 # run_tests.sh - run all assembler tests and report pass/fail
-ASSEMBLER="../assembler_test"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+ASSEMBLER="$SCRIPT_DIR/../assembler"
+cd "$SCRIPT_DIR"
 PASS=0
 FAIL=0
 

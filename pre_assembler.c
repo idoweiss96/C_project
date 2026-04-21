@@ -51,15 +51,13 @@ static int get_inst_word(const char *ln, char *buf, int max_len, const char **st
     p = skip_whitespace((char *)ln);
     if (*p == '\0' || *p == '\n' || *p == ';') return 0;
 
-    /* skip label if there is one */
+    /* skip label if there is one — only continue if ':' is found */
     while (*p != '\0' && *p != ' ' && *p != '\t' && *p != ':')
         p++;
-    
-    if (*p == ':')
-    {
-        p++;
-        p = skip_whitespace((char *)p);
-    }
+
+    if (*p != ':') return 0;
+    p++;
+    p = skip_whitespace((char *)p);
 
     if (*p == '\0' || *p == '\n' || *p == ';') return 0;
     
@@ -205,7 +203,7 @@ static int pass1_macros(FILE *f)
     char *lines_arr[256];
     int cnt = 0;
     int inside_mcro = 0;
-    char m_name[MAX_LABEL_LEN + 1];
+    char m_name[MAX_LABEL_LEN + 2]; /* +2 so read_first_word can read MAX_LABEL_LEN+1 chars, letting the length check below trigger */
 
     while (fgets(ln, (int)sizeof(ln), f))
     {
@@ -214,6 +212,7 @@ static int pass1_macros(FILE *f)
             /* line is too long, spec says its an error */
             return -1;
         }
+        strip_cr(ln);
 
         if (inside_mcro)
         {
@@ -338,13 +337,15 @@ static int pass2_expand(FILE *in_f, FILE *out_f)
     
     while (fgets(ln, (int)sizeof(ln), in_f))
     {
+        strip_cr(ln);
         read_first_word(ln, word, (int)sizeof(word));
-        
+
         if (strcmp(word, MCRO_CMD) == 0)
         {
             /* ignore macro definitions, skip until mcroend */
             while (fgets(ln, (int)sizeof(ln), in_f))
             {
+                strip_cr(ln);
                 read_first_word(ln, word, (int)sizeof(word));
                 if (strcmp(word, MCROEND_CMD) == 0) break;
             }
